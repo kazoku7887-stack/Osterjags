@@ -1,0 +1,1953 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>🐰 Oster-Schatzsuche: Ella & Nora</title>
+
+<!-- PWA / Mobile App Meta -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Osterjagd">
+<meta name="theme-color" content="#1b5e28">
+<meta name="application-name" content="Osterjagd">
+<meta name="msapplication-TileColor" content="#1b5e28">
+<meta name="format-detection" content="telephone=no">
+
+<!-- Inline App Icon (SVG → PNG via canvas at runtime) -->
+<link rel="icon" id="dynamic-favicon" type="image/png" href="data:,">
+
+<script>
+// ── Generate App Icons at runtime ──
+function generateIcon(size){
+  const c = document.createElement('canvas');
+  c.width = size; c.height = size;
+  const ctx = c.getContext('2d');
+  // Background
+  const g = ctx.createLinearGradient(0,0,size,size);
+  g.addColorStop(0,'#1b5e28'); g.addColorStop(1,'#388e3c');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.roundRect(0,0,size,size,size*0.18); ctx.fill();
+  // Egg
+  ctx.fillStyle = '#f9c74f';
+  ctx.beginPath(); ctx.ellipse(size*0.5, size*0.52, size*0.22, size*0.28, 0, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#f4845f';
+  ctx.beginPath(); ctx.ellipse(size*0.5, size*0.58, size*0.16, size*0.12, 0, 0, Math.PI*2); ctx.fill();
+  // Ears
+  ctx.fillStyle = 'white';
+  ctx.beginPath(); ctx.ellipse(size*0.38, size*0.2, size*0.06, size*0.16, -0.2, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(size*0.62, size*0.2, size*0.06, size*0.16, 0.2, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#fca5a5';
+  ctx.beginPath(); ctx.ellipse(size*0.38, size*0.2, size*0.03, size*0.1, -0.2, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(size*0.62, size*0.2, size*0.03, size*0.1, 0.2, 0, Math.PI*2); ctx.fill();
+  return c.toDataURL('image/png');
+}
+
+// Set favicon
+document.addEventListener('DOMContentLoaded', () => {
+  const fav = document.getElementById('dynamic-favicon');
+  if(fav) fav.href = generateIcon(192);
+
+  // Create apple-touch-icon
+  const link = document.createElement('link');
+  link.rel = 'apple-touch-icon';
+  link.href = generateIcon(180);
+  document.head.appendChild(link);
+});
+
+// ── Inline PWA Manifest ──
+const manifest = {
+  name: "Oster-Schatzsuche: Ella & Nora",
+  short_name: "Osterjagd",
+  description: "Interaktive Oster-Schnitzeljagd durchs Selztal",
+  start_url: location.href,
+  display: "standalone",
+  orientation: "portrait",
+  background_color: "#dff0f8",
+  theme_color: "#1b5e28",
+  categories: ["games","entertainment"],
+  icons: [
+    { src: generateIcon(192), sizes: "192x192", type: "image/png" },
+    { src: generateIcon(512), sizes: "512x512", type: "image/png" }
+  ]
+};
+const manifestBlob = new Blob([JSON.stringify(manifest)], {type:'application/json'});
+const manifestURL = URL.createObjectURL(manifestBlob);
+const mLink = document.createElement('link');
+mLink.rel = 'manifest'; mLink.href = manifestURL;
+document.head.appendChild(mLink);
+
+// ── Inline Service Worker for Offline ──
+const swCode = `
+  const CACHE_NAME = 'osterjagd-v3';
+  const ASSETS = [self.location.href];
+  self.addEventListener('install', e => {
+    e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(ASSETS)));
+    self.skipWaiting();
+  });
+  self.addEventListener('activate', e => {
+    e.waitUntil(caches.keys().then(keys =>
+      Promise.all(keys.filter(k=>k!==CACHE_NAME).map(k=>caches.delete(k)))
+    ));
+    self.clients.claim();
+  });
+  self.addEventListener('fetch', e => {
+    e.respondWith(
+      caches.match(e.request).then(r => r || fetch(e.request).catch(() =>
+        new Response('<h1>Offline – bitte Seite neu laden wenn Netz verfügbar</h1>', {headers:{'Content-Type':'text/html'}})
+      ))
+    );
+  });
+`;
+if('serviceWorker' in navigator){
+  const swBlob = new Blob([swCode], {type:'application/javascript'});
+  const swURL = URL.createObjectURL(swBlob);
+  navigator.serviceWorker.register(swURL).catch(()=>{});
+}
+</script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Fredoka+One&display=swap');
+
+  :root {
+    --green: #2d7a3a; --light-green: #4caf50; --yellow: #f9c74f;
+    --orange: #f4845f; --cream: #fdf6e3; --brown: #8b5e3c;
+    --sky: #dff0f8; --purple: #7c3aed; --pink: #ec4899;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html { height: -webkit-fill-available; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--sky);
+    background-image: radial-gradient(circle, #b3dce8 1px, transparent 1px);
+    background-size: 28px 28px;
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+    display: flex; flex-direction: column; align-items: center;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    -webkit-user-select: none; user-select: none;
+  }
+
+  .app { width: 100%; max-width: 480px; min-height: 100vh; min-height: -webkit-fill-available;
+    display: flex; flex-direction: column; padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+
+  /* ── OFFLINE INDICATOR ── */
+  .offline-bar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 9000;
+    background: #ef4444; color: white; text-align: center;
+    padding: 6px; font-size: 0.75rem; font-weight: 800;
+    display: none;
+  }
+  .offline-bar.show { display: block; }
+
+  /* ── SCREEN WAKE LOCK INDICATOR ── */
+  .wake-lock-dot {
+    position: fixed; top: max(8px, env(safe-area-inset-top));
+    right: 8px; width: 8px; height: 8px;
+    border-radius: 50%; background: #22c55e;
+    box-shadow: 0 0 6px #22c55e; z-index: 100;
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .wake-lock-dot.active { opacity: 1; }
+
+  /* ── HEADER ── */
+  .header {
+    background: linear-gradient(160deg, #1b5e28 0%, var(--green) 50%, #388e3c 100%);
+    padding: max(20px, env(safe-area-inset-top)) 20px 32px; text-align: center; color: white;
+    position: relative; overflow: hidden;
+  }
+  .header::after {
+    content: ''; position: absolute; bottom: -14px; left: 0; right: 0;
+    height: 28px; background: var(--sky); border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  }
+  .header-rabbit { font-size: 2.8rem; animation: hop 2.2s ease-in-out infinite; display: block; margin-bottom: 4px; }
+  @keyframes hop { 0%,100%{transform:translateY(0) rotate(-3deg)} 50%{transform:translateY(-10px) rotate(3deg)} }
+  .header h1 { font-family: 'Fredoka One', cursive; font-size: 1.65rem; text-shadow: 0 2px 6px rgba(0,0,0,0.25); }
+  .header-sub { font-size: 0.82rem; font-weight: 800; color: #b9f5c5; margin-top: 3px; }
+  .btn-back {
+    position: absolute; left: 12px; top: 18px;
+    background: rgba(255,255,255,0.18); border: 1.5px solid rgba(255,255,255,0.3);
+    color: white; padding: 7px 12px; border-radius: 12px;
+    cursor: pointer; font-weight: 800; font-size: 0.85rem;
+  }
+
+  /* ── PROGRESS ── */
+  .progress-wrap {
+    background: white; margin: 24px 16px 0; border-radius: 50px; padding: 10px 16px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.07); display: flex; align-items: center; gap: 10px;
+  }
+  .progress-label { font-size: 0.72rem; font-weight: 900; color: var(--brown); white-space: nowrap; }
+  .progress-track { flex: 1; background: #e5e7eb; border-radius: 50px; height: 9px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--light-green), var(--yellow)); border-radius: 50px; transition: width 0.7s cubic-bezier(.34,1.56,.64,1); }
+  .progress-pct { font-size: 0.72rem; font-weight: 900; color: var(--green); }
+
+  /* ── DOTS ── */
+  .dots { display: flex; justify-content: center; gap: 6px; margin: 12px 16px 0; flex-wrap: wrap; }
+  .dot {
+    width: 30px; height: 30px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.72rem; font-weight: 900; cursor: pointer;
+    border: 2.5px solid white; box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    transition: transform .2s;
+  }
+  .dot.done  { background: var(--light-green); color: white; }
+  .dot.active{ background: var(--yellow); color: var(--brown); transform: scale(1.22); box-shadow: 0 4px 14px rgba(249,199,79,.5); }
+  .dot.locked{ background: #d1d5db; color: #9ca3af; cursor: default; }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--cream); margin: 16px 16px 0; border-radius: 24px;
+    padding: 22px 20px; box-shadow: 0 10px 36px rgba(0,0,0,0.09);
+    border: 3px solid rgba(255,255,255,0.9); flex: 1;
+    position: relative; overflow: hidden; animation: rise .38s ease both;
+  }
+  @keyframes rise { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:translateY(0)} }
+  .card-deco { position: absolute; font-size: 3.5rem; opacity: 0.08; pointer-events: none; }
+  .card-deco.tl { top: 6px; left: 8px; }
+  .card-deco.br { bottom: 6px; right: 8px; transform: rotate(180deg); }
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: var(--purple); color: white;
+    font-size: 0.7rem; font-weight: 900;
+    padding: 5px 13px; border-radius: 50px; margin-bottom: 10px;
+    letter-spacing: .4px; text-transform: uppercase;
+  }
+  .card-title { font-family: 'Fredoka One', cursive; font-size: 1.45rem; color: var(--brown); margin-bottom: 14px; line-height: 1.2; }
+
+  .story-box {
+    background: white; border-radius: 14px; padding: 14px 16px;
+    font-size: 0.9rem; line-height: 1.7; color: #555;
+    border-left: 4px solid var(--yellow); margin-bottom: 14px; white-space: pre-line;
+  }
+  .riddle-box {
+    background: linear-gradient(135deg,#fffde7,#fff9e0);
+    border: 2px dashed var(--yellow); border-radius: 16px;
+    padding: 16px; margin-bottom: 14px;
+  }
+  .riddle-label { font-size: 0.7rem; font-weight: 900; color: var(--orange); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .riddle-text { font-size: 0.95rem; font-weight: 700; color: var(--brown); line-height: 1.65; white-space: pre-line; }
+
+  .task-box {
+    background: linear-gradient(135deg,#ecfdf5,#f0fdf4);
+    border: 2px solid var(--light-green); border-radius: 16px;
+    padding: 16px; margin-bottom: 14px;
+    font-size: 0.9rem; font-weight: 700; color: #065f46; line-height: 1.7; white-space: pre-line;
+  }
+
+  .banner-ok   { background: linear-gradient(135deg,var(--light-green),#15803d); color: white; border-radius: 14px; padding: 12px 16px; text-align: center; font-weight: 800; font-size: 0.9rem; margin-bottom: 12px; animation: pop .4s cubic-bezier(.34,1.56,.64,1); }
+  .banner-fail { background: linear-gradient(135deg,#f87171,#dc2626); color: white; border-radius: 14px; padding: 10px 16px; text-align: center; font-weight: 700; font-size: 0.85rem; margin-bottom: 10px; animation: pop .3s ease; }
+  @keyframes pop { from{opacity:0;transform:scale(.82)} to{opacity:1;transform:scale(1)} }
+
+  .hint-btn { background: none; border: none; cursor: pointer; color: #6b7280; font-family: 'Nunito', sans-serif; font-size: 0.8rem; font-weight: 700; text-decoration: underline; padding: 4px 0; margin-bottom: 10px; display: flex; align-items: center; gap: 4px; }
+  .hint-box { background: #ecfdf5; border: 1.5px solid #a7f3d0; border-radius: 10px; padding: 10px 14px; font-size: 0.85rem; color: #065f46; font-weight: 700; margin-bottom: 12px; }
+
+  /* ── BUTTONS ── */
+  .btn {
+    width: 100%; padding: 16px; border: none; border-radius: 16px;
+    font-family: 'Fredoka One', cursive; font-size: 1.05rem;
+    cursor: pointer; transition: transform .15s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    margin-bottom: 10px; text-decoration: none;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn-check  { background: linear-gradient(135deg, var(--yellow), var(--orange)); color: var(--brown); box-shadow: 0 5px 18px rgba(249,199,79,.35); }
+  .btn-nav    { background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: white; box-shadow: 0 5px 18px rgba(59,130,246,.3); }
+  .btn-next   { background: linear-gradient(135deg, var(--green), #166534); color: white; box-shadow: 0 5px 18px rgba(45,122,58,.35); }
+  .btn-skip   { background: #f3f4f6; color: #6b7280; font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 0.82rem; padding: 10px; }
+  .btn-bonus  { background: linear-gradient(135deg, var(--pink), #be185d); color: white; box-shadow: 0 5px 18px rgba(236,72,153,.3); }
+
+  /* ── FINAL ── */
+  .final { text-align: center; padding: 8px 0; }
+  .final .trophy { font-size: 5rem; display: block; margin-bottom: 8px; animation: hop 1.4s infinite; }
+  .final h2 { font-family: 'Fredoka One', cursive; font-size: 2.1rem; color: var(--green); margin-bottom: 6px; }
+  .final .names { font-family: 'Fredoka One', cursive; font-size: 1.35rem; color: var(--purple); margin-bottom: 14px; }
+  .final .msg { font-size: 0.92rem; color: var(--brown); font-weight: 700; line-height: 1.65; margin-bottom: 18px; }
+  .achievement { background: white; border-radius: 14px; padding: 11px 14px; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+  .ach-icon { font-size: 1.3rem; }
+  .ach-text { font-size: 0.86rem; font-weight: 800; color: #374151; }
+
+  /* ── CONFETTI ── */
+  #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 9999; overflow: hidden; }
+  .cp { position: absolute; }
+  @keyframes cffall { 0%{transform:translateY(-20px) rotate(0deg);opacity:1} 100%{transform:translateY(105vh) rotate(700deg);opacity:0} }
+
+  /* ══════════════════════════════════════
+     MINI-APP STYLES
+     ══════════════════════════════════════ */
+
+  /* ── EMOJI EQUATIONS (Station 1) ── */
+  .emoji-eq {
+    background: white; border-radius: 16px; padding: 16px;
+    margin-bottom: 14px; border: 2px solid #e5e7eb;
+  }
+  .eq-row {
+    display: flex; align-items: center; justify-content: center;
+    gap: 8px; font-size: 1.3rem; font-weight: 900;
+    padding: 8px 0; color: var(--brown);
+  }
+  .eq-row span.emoji { font-size: 1.5rem; }
+  .eq-result {
+    background: var(--yellow); color: var(--brown);
+    border-radius: 10px; padding: 3px 12px;
+    font-family: 'Fredoka One', cursive; font-size: 1.1rem;
+  }
+  .eq-question-row {
+    background: linear-gradient(135deg,#fef3c7,#fde68a);
+    border-radius: 14px; padding: 12px; margin-top: 8px;
+    text-align: center; border: 2px dashed var(--orange);
+  }
+  .eq-question-row .eq-input {
+    width: 70px; padding: 8px; border: 3px solid var(--orange);
+    border-radius: 12px; text-align: center; font-size: 1.3rem;
+    font-family: 'Fredoka One', cursive; font-weight: 900;
+    color: var(--brown); background: white; outline: none;
+  }
+  .eq-question-row .eq-input:focus { border-color: var(--green); }
+
+  /* ── TREE SLIDER (Station 2) ── */
+  .tree-slider-wrap {
+    background: white; border-radius: 16px; padding: 16px;
+    margin-bottom: 14px; border: 2px solid #e5e7eb;
+    text-align: center;
+  }
+  .tree-visual {
+    position: relative; height: 200px; margin: 0 auto 12px;
+    display: flex; align-items: flex-end; justify-content: center;
+  }
+  .tree-svg { width: 120px; transition: height 0.3s ease; }
+  .tree-ruler {
+    position: absolute; right: 20px; bottom: 0; top: 0;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    align-items: center;
+  }
+  .tree-ruler-bar { width: 3px; background: #9ca3af; border-radius: 2px; transition: height 0.3s; }
+  .tree-ruler-label {
+    font-family: 'Fredoka One', cursive; font-size: 1.1rem;
+    color: var(--orange); margin-top: 4px;
+  }
+  .tree-range {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 12px; border-radius: 6px;
+    background: linear-gradient(90deg, #a7f3d0, var(--green));
+    outline: none; margin: 8px 0;
+  }
+  .tree-range::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--yellow); border: 3px solid var(--orange);
+    cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  .tree-range::-moz-range-thumb {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--yellow); border: 3px solid var(--orange);
+    cursor: pointer;
+  }
+
+  /* ── TOWER STACK (Station 3) ── */
+  .tower-game {
+    background: white; border-radius: 16px; padding: 16px;
+    margin-bottom: 14px; border: 2px solid #e5e7eb;
+    text-align: center; overflow: hidden;
+  }
+  .tower-canvas-wrap {
+    position: relative; height: 220px;
+    background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 100%);
+    border-radius: 12px; margin-bottom: 12px; overflow: hidden;
+  }
+  .tower-canvas-wrap canvas { width: 100%; height: 100%; }
+  .tower-score {
+    font-family: 'Fredoka One', cursive; font-size: 1rem;
+    color: var(--brown); margin-bottom: 8px;
+  }
+  .tower-tap-btn {
+    background: linear-gradient(135deg, var(--orange), #ef4444);
+    color: white; font-family: 'Fredoka One', cursive; font-size: 1.1rem;
+    border: none; padding: 14px 32px; border-radius: 14px;
+    cursor: pointer; box-shadow: 0 4px 14px rgba(244,132,95,0.4);
+  }
+  .tower-tap-btn:active { transform: scale(0.95); }
+
+  /* ── MEMORY (Station 4) ── */
+  .memory-game {
+    background: white; border-radius: 16px; padding: 14px;
+    margin-bottom: 14px; border: 2px solid #e5e7eb;
+  }
+  .memory-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 8px; margin-bottom: 10px;
+  }
+  .mem-card {
+    aspect-ratio: 1; border-radius: 12px;
+    background: linear-gradient(135deg, #6366f1, var(--purple));
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 1.8rem;
+    transition: transform 0.3s;
+    position: relative; border: 2px solid #818cf8;
+  }
+  .mem-card.flipped, .mem-card.matched {
+    background: white; border-color: var(--light-green);
+  }
+  .mem-card .mem-front { display: none; }
+  .mem-card .mem-back { font-size: 1.4rem; }
+  .mem-card.flipped .mem-front, .mem-card.matched .mem-front { display: flex; }
+  .mem-card.flipped .mem-back, .mem-card.matched .mem-back { display: none; }
+  .mem-card.matched { opacity: 0.7; cursor: default; }
+  .memory-code {
+    text-align: center; font-family: 'Fredoka One', cursive;
+    font-size: 1.1rem; color: var(--brown); min-height: 30px;
+  }
+  .mem-letter {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 32px; margin: 0 2px;
+    border-radius: 6px; font-size: 1rem;
+  }
+  .mem-letter.found { background: var(--yellow); color: var(--brown); }
+  .mem-letter.empty { background: #e5e7eb; color: transparent; }
+
+  /* ── CIPHER WHEEL (Station 5) ── */
+  .cipher-wrap {
+    background: white; border-radius: 16px; padding: 16px;
+    margin-bottom: 14px; border: 2px solid #e5e7eb;
+    text-align: center;
+  }
+  .cipher-wheel-area {
+    position: relative; width: 220px; height: 220px;
+    margin: 0 auto 14px; user-select: none; touch-action: none;
+  }
+  .cipher-outer, .cipher-inner {
+    position: absolute; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .cipher-outer {
+    inset: 0; background: #e5e7eb; border: 3px solid #9ca3af;
+  }
+  .cipher-inner {
+    inset: 30px; background: var(--yellow); border: 3px solid var(--orange);
+    cursor: grab; transition: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  }
+  .cipher-inner:active { cursor: grabbing; }
+  .cipher-letter {
+    position: absolute; font-family: 'Fredoka One', cursive;
+    font-size: 0.65rem; font-weight: 900;
+  }
+  .cipher-letter-outer { color: #374151; }
+  .cipher-letter-inner { color: var(--brown); }
+  .cipher-display {
+    background: #1e293b; border-radius: 12px; padding: 12px;
+    margin-bottom: 10px; font-family: monospace;
+  }
+  .cipher-encrypted {
+    font-size: 0.85rem; color: #94a3b8; font-weight: 700;
+    letter-spacing: 2px; margin-bottom: 6px;
+  }
+  .cipher-decrypted {
+    font-size: 1.15rem; color: #4ade80; font-weight: 900;
+    letter-spacing: 3px; min-height: 1.4em;
+  }
+  .cipher-shift-label {
+    font-size: 0.8rem; font-weight: 800; color: #6b7280;
+    margin-bottom: 6px;
+  }
+  .cipher-arrows {
+    display: flex; justify-content: center; gap: 12px; margin-bottom: 10px;
+  }
+  .cipher-arr-btn {
+    background: var(--purple); color: white;
+    border: none; border-radius: 12px; padding: 10px 20px;
+    font-size: 1.2rem; cursor: pointer; font-weight: 900;
+  }
+  .cipher-arr-btn:active { transform: scale(0.93); }
+
+  /* ── SLIDE PUZZLE (Station 6) ── */
+  .slide-puzzle {
+    background: white; border-radius: 16px; padding: 14px;
+    margin-bottom: 14px; border: 2px solid #e5e7eb;
+    text-align: center;
+  }
+  .slide-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 4px; margin: 0 auto 12px;
+    width: 240px; height: 240px;
+  }
+  .slide-tile {
+    border-radius: 10px; display: flex; align-items: center; justify-content: center;
+    font-family: 'Fredoka One', cursive; font-size: 1.3rem; color: white;
+    cursor: pointer; transition: transform 0.15s;
+    user-select: none;
+  }
+  .slide-tile.filled {
+    background: linear-gradient(135deg, var(--purple), #5b21b6);
+    border: 2px solid #7c3aed;
+    box-shadow: 0 2px 8px rgba(124,58,237,0.3);
+  }
+  .slide-tile.empty {
+    background: #f3f4f6; border: 2px dashed #d1d5db;
+  }
+  .slide-tile.filled:active { transform: scale(0.92); }
+  .slide-moves {
+    font-size: 0.85rem; font-weight: 800; color: var(--brown);
+  }
+
+  /* ── RHINE SLIDER (Bonus) ── */
+  .rhine-slider-wrap {
+    background: white; border-radius: 16px; padding: 16px;
+    margin-bottom: 14px; border: 2px solid #e5e7eb;
+    text-align: center;
+  }
+  .rhine-visual {
+    position: relative; height: 100px;
+    background: linear-gradient(180deg, #bae6fd 0%, #2563eb 30%, #1d4ed8 70%, #bae6fd 100%);
+    border-radius: 12px; margin-bottom: 12px; overflow: hidden;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 10px;
+  }
+  .rhine-bank {
+    width: 30px; height: 100%; background: #65a30d;
+    border-radius: 4px; position: relative;
+  }
+  .rhine-boat {
+    font-size: 1.8rem; position: absolute;
+    top: 50%; left: 50%; transform: translate(-50%, -50%);
+    animation: bobbing 2s ease-in-out infinite;
+  }
+  @keyframes bobbing { 0%,100%{transform:translate(-50%,-50%) rotate(-2deg)} 50%{transform:translate(-50%,-55%) rotate(2deg)} }
+  .rhine-width-label {
+    font-family: 'Fredoka One', cursive; font-size: 1.3rem;
+    color: var(--brown); margin-bottom: 8px;
+  }
+</style>
+
+<!-- SPLASH + INSTALL GUIDE STYLES (injected separately for clarity) -->
+<style>
+  /* ── SPLASH SCREEN ── */
+  .splash {
+    position: fixed; inset: 0; z-index: 10000;
+    background: linear-gradient(160deg, #1b5e28 0%, #2d7a3a 40%, #388e3c 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    transition: opacity 0.5s, transform 0.5s;
+  }
+  .splash.hiding { opacity: 0; transform: scale(1.05); pointer-events: none; }
+  .splash.gone { display: none; }
+  .splash-egg {
+    font-size: 5rem; animation: splashBounce 1.2s ease-in-out infinite;
+  }
+  @keyframes splashBounce {
+    0%,100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-20px) scale(1.1); }
+  }
+  .splash-title {
+    font-family: 'Fredoka One', cursive; font-size: 1.8rem;
+    color: white; margin-top: 16px; text-shadow: 0 3px 8px rgba(0,0,0,0.3);
+    text-align: center;
+  }
+  .splash-sub {
+    font-size: 0.9rem; color: #b9f5c5; font-weight: 800;
+    margin-top: 6px; letter-spacing: 0.5px;
+  }
+  .splash-loader {
+    width: 140px; height: 5px; background: rgba(255,255,255,0.2);
+    border-radius: 10px; margin-top: 32px; overflow: hidden;
+  }
+  .splash-loader-fill {
+    height: 100%; width: 0%; background: var(--yellow);
+    border-radius: 10px; animation: splashLoad 1.8s ease-in-out forwards;
+  }
+  @keyframes splashLoad { 0%{width:0%} 60%{width:75%} 100%{width:100%} }
+
+  /* ── INSTALL GUIDE OVERLAY ── */
+  .install-guide-overlay {
+    position: fixed; inset: 0; z-index: 9500;
+    background: rgba(0,0,0,0.7);
+    display: flex; align-items: flex-end; justify-content: center;
+    padding: 20px; backdrop-filter: blur(6px);
+    animation: fadeIn 0.3s ease;
+    opacity: 1; transition: opacity 0.3s;
+  }
+  .install-guide-overlay.hidden { display: none; }
+  @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+  .install-guide {
+    background: white; border-radius: 24px 24px 24px 24px;
+    width: 100%; max-width: 400px;
+    padding: 24px 20px max(24px, env(safe-area-inset-bottom));
+    animation: slideUpGuide 0.4s cubic-bezier(.34,1.56,.64,1);
+    max-height: 85vh; overflow-y: auto;
+  }
+  @keyframes slideUpGuide { from{transform:translateY(40px);opacity:0} to{transform:translateY(0);opacity:1} }
+  .guide-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 18px;
+  }
+  .guide-header h3 {
+    font-family: 'Fredoka One', cursive; font-size: 1.2rem; color: var(--brown);
+  }
+  .guide-close {
+    background: #f3f4f6; border: none; border-radius: 50%;
+    width: 32px; height: 32px; font-size: 1.1rem;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    color: #6b7280;
+  }
+  .guide-step {
+    display: flex; gap: 14px; padding: 12px 0;
+    border-bottom: 1px solid #f3f4f6;
+    align-items: flex-start;
+  }
+  .guide-step:last-child { border-bottom: none; }
+  .guide-step-num {
+    background: var(--green); color: white;
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Fredoka One', cursive; font-size: 0.85rem;
+    flex-shrink: 0;
+  }
+  .guide-step-text {
+    font-size: 0.9rem; font-weight: 700; color: #374151;
+    line-height: 1.5;
+  }
+  .guide-step-text .icon-hint {
+    display: inline-flex; align-items: center; justify-content: center;
+    background: #e5e7eb; border-radius: 6px; padding: 2px 8px;
+    font-size: 0.85rem; margin: 0 2px; vertical-align: middle;
+  }
+  .guide-step-text em { font-style: normal; font-weight: 900; color: var(--green); }
+  .guide-already {
+    text-align: center; padding: 12px;
+    font-weight: 800; color: var(--green); font-size: 0.85rem;
+  }
+  .guide-already span { font-size: 1.5rem; display: block; margin-bottom: 4px; }
+  .guide-btn {
+    width: 100%; padding: 14px; border: none; border-radius: 14px;
+    font-family: 'Fredoka One', cursive; font-size: 1rem;
+    cursor: pointer; margin-top: 12px;
+    background: linear-gradient(135deg, var(--green), #166534);
+    color: white; box-shadow: 0 4px 14px rgba(45,122,58,.3);
+  }
+
+  /* ── BOTTOM NAV BAR ── */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 7000;
+    background: white;
+    border-top: 1px solid #e5e7eb;
+    display: flex; justify-content: space-around; align-items: center;
+    padding: 6px 0 max(6px, env(safe-area-inset-bottom));
+    box-shadow: 0 -2px 12px rgba(0,0,0,0.06);
+  }
+  .bottom-nav-item {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 2px; background: none; border: none; padding: 6px 12px;
+    cursor: pointer; border-radius: 10px; transition: background 0.2s;
+    font-family: 'Nunito', sans-serif;
+    min-width: 60px;
+  }
+  .bottom-nav-item:active { background: #f3f4f6; }
+  .bottom-nav-item .nav-icon { font-size: 1.3rem; }
+  .bottom-nav-item .nav-label { font-size: 0.62rem; font-weight: 900; color: #9ca3af; }
+  .bottom-nav-item.active .nav-label { color: var(--green); }
+
+  /* ── SWIPE INDICATOR ── */
+  .swipe-hint {
+    text-align: center; padding: 4px 0 2px;
+    font-size: 0.7rem; font-weight: 800; color: #d1d5db;
+    letter-spacing: 0.5px;
+  }
+
+  /* ── Adjust app padding for bottom nav ── */
+  .app { padding-bottom: max(80px, calc(60px + env(safe-area-inset-bottom))); }
+</style>
+</head>
+<body>
+
+<!-- SPLASH SCREEN -->
+<div class="splash" id="splash">
+  <span class="splash-egg">🥚</span>
+  <div class="splash-title">Oster-Schatzsuche</div>
+  <div class="splash-sub">Ella & Nora – Selztal-Tour</div>
+  <div class="splash-loader"><div class="splash-loader-fill"></div></div>
+</div>
+
+<!-- INSTALL GUIDE OVERLAY -->
+<div class="install-guide-overlay hidden" id="install-guide">
+  <div class="install-guide" id="install-guide-content">
+    <!-- filled dynamically -->
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div class="app" id="app"></div>
+<div id="confetti"></div>
+<div class="offline-bar" id="offline-bar">📡 Offline – App läuft trotzdem!</div>
+<div class="wake-lock-dot" id="wake-dot"></div>
+
+<!-- BOTTOM NAV BAR -->
+<div class="bottom-nav" id="bottom-nav">
+  <button class="bottom-nav-item" onclick="goStation()">
+    <span class="nav-icon">🗺️</span>
+    <span class="nav-label">Station</span>
+  </button>
+  <button class="bottom-nav-item" onclick="showInstallGuide()">
+    <span class="nav-icon">📲</span>
+    <span class="nav-label">Installieren</span>
+  </button>
+  <button class="bottom-nav-item" onclick="showInfo()">
+    <span class="nav-icon">ℹ️</span>
+    <span class="nav-label">Info</span>
+  </button>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+// SPLASH SCREEN
+// ══════════════════════════════════════════
+setTimeout(() => {
+  const splash = document.getElementById('splash');
+  if(splash){
+    splash.classList.add('hiding');
+    setTimeout(() => splash.classList.add('gone'), 500);
+  }
+}, 2200);
+
+// ══════════════════════════════════════════
+// PWA: Install Prompt (Android)
+// ══════════════════════════════════════════
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+});
+
+// ══════════════════════════════════════════
+// INSTALL GUIDE
+// ══════════════════════════════════════════
+function detectPlatform(){
+  const ua = navigator.userAgent;
+  if(/iPad|iPhone|iPod/.test(ua) && !window.MSStream) return 'ios';
+  if(/android/i.test(ua)) return 'android';
+  return 'desktop';
+}
+function isStandalone(){
+  return window.navigator.standalone === true ||
+    window.matchMedia('(display-mode: standalone)').matches;
+}
+
+function showInstallGuide(){
+  const overlay = document.getElementById('install-guide');
+  const content = document.getElementById('install-guide-content');
+  if(!overlay || !content) return;
+
+  const platform = detectPlatform();
+  const standalone = isStandalone();
+
+  let html = `<div class="guide-header">
+    <h3>📲 App installieren</h3>
+    <button class="guide-close" onclick="closeInstallGuide()">✕</button>
+  </div>`;
+
+  if(standalone){
+    html += `<div class="guide-already"><span>✅</span>
+      Die App ist bereits installiert!<br>Ihr nutzt sie im Vollbild-Modus.</div>`;
+    html += `<button class="guide-btn" onclick="closeInstallGuide()">Alles klar!</button>`;
+  } else if(platform === 'ios'){
+    html += `
+      <div class="guide-step">
+        <span class="guide-step-num">1</span>
+        <div class="guide-step-text">Tippt unten in Safari auf das <span class="icon-hint">⬆️ Teilen</span>-Symbol</div>
+      </div>
+      <div class="guide-step">
+        <span class="guide-step-num">2</span>
+        <div class="guide-step-text">Scrollt runter und tippt auf <em>„Zum Home-Bildschirm"</em></div>
+      </div>
+      <div class="guide-step">
+        <span class="guide-step-num">3</span>
+        <div class="guide-step-text">Tippt oben rechts auf <em>„Hinzufügen"</em></div>
+      </div>
+      <div class="guide-step">
+        <span class="guide-step-num">✓</span>
+        <div class="guide-step-text">Die App erscheint auf eurem Home-Bildschirm – <em>ohne Browser-Leiste!</em> 🎉</div>
+      </div>`;
+    html += `<button class="guide-btn" onclick="closeInstallGuide()">Verstanden!</button>`;
+  } else if(platform === 'android'){
+    if(deferredPrompt){
+      html += `
+        <div class="guide-step">
+          <span class="guide-step-num">1</span>
+          <div class="guide-step-text">Tippt unten auf <em>„Jetzt installieren"</em></div>
+        </div>
+        <div class="guide-step">
+          <span class="guide-step-num">2</span>
+          <div class="guide-step-text">Bestätigt mit <em>„Installieren"</em> im Popup</div>
+        </div>
+        <div class="guide-step">
+          <span class="guide-step-num">✓</span>
+          <div class="guide-step-text">Die App erscheint auf eurem Home-Bildschirm – <em>wie eine echte App!</em> 🎉</div>
+        </div>`;
+      html += `<button class="guide-btn" id="guide-install-btn" onclick="doInstall()">📲 Jetzt installieren</button>`;
+    } else {
+      html += `
+        <div class="guide-step">
+          <span class="guide-step-num">1</span>
+          <div class="guide-step-text">Tippt oben rechts auf <span class="icon-hint">⋮</span> (drei Punkte)</div>
+        </div>
+        <div class="guide-step">
+          <span class="guide-step-num">2</span>
+          <div class="guide-step-text">Tippt auf <em>„App installieren"</em> oder <em>„Zum Startbildschirm hinzufügen"</em></div>
+        </div>
+        <div class="guide-step">
+          <span class="guide-step-num">✓</span>
+          <div class="guide-step-text">Die App erscheint auf eurem Home-Bildschirm! 🎉</div>
+        </div>`;
+      html += `<button class="guide-btn" onclick="closeInstallGuide()">Verstanden!</button>`;
+    }
+  } else {
+    html += `
+      <div class="guide-step">
+        <span class="guide-step-num">💡</span>
+        <div class="guide-step-text">Am besten öffnet ihr diese Seite auf dem <em>Handy</em> und installiert sie dort als App!</div>
+      </div>`;
+    html += `<button class="guide-btn" onclick="closeInstallGuide()">OK</button>`;
+  }
+
+  content.innerHTML = html;
+  overlay.classList.remove('hidden');
+}
+
+async function doInstall(){
+  if(!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const result = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  closeInstallGuide();
+}
+
+function closeInstallGuide(){
+  const overlay = document.getElementById('install-guide');
+  if(overlay) overlay.classList.add('hidden');
+}
+
+// Auto-show install guide on first visit (non-standalone)
+document.addEventListener('DOMContentLoaded', () => {
+  if(!isStandalone() && !localStorage.getItem('osterjagd_install_seen')){
+    setTimeout(() => {
+      showInstallGuide();
+      localStorage.setItem('osterjagd_install_seen', '1');
+    }, 3000);
+  }
+});
+
+// ══════════════════════════════════════════
+// BOTTOM NAV HELPERS
+// ══════════════════════════════════════════
+function goStation(){ scrollUp(); }
+function showInfo(){
+  const mainDone = state.done.filter(id => id !== 9).length;
+  const mainTotal = stations.filter(s => !s.isBonus).length;
+  alert(
+    `🐰 Oster-Schatzsuche V3\n` +
+    `━━━━━━━━━━━━━━━━\n` +
+    `👧 Ella & Nora\n` +
+    `🗺️ Selztal-Tour: 14 km\n` +
+    `📍 ${mainDone}/${mainTotal} Stationen geschafft\n` +
+    `🧩 6 interaktive Mini-Spiele\n` +
+    `━━━━━━━━━━━━━━━━\n` +
+    `Tipp: Installiert die App über\nden 📲-Button für Offline-Nutzung!`
+  );
+}
+
+// Update active bottom nav item
+function updateBottomNav(){
+  // placeholder for future tab-based navigation
+}
+
+// ══════════════════════════════════════════
+// SWIPE GESTURES (left/right between stations)
+// ══════════════════════════════════════════
+let touchStartX = 0, touchStartY = 0, swiping = false;
+
+document.addEventListener('touchstart', e => {
+  touchStartX = e.touches[0].clientX;
+  touchStartY = e.touches[0].clientY;
+  swiping = true;
+}, {passive: true});
+
+document.addEventListener('touchend', e => {
+  if(!swiping) return;
+  swiping = false;
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  const dy = e.changedTouches[0].clientY - touchStartY;
+  // Only horizontal swipes (not when scrolling vertically or interacting with sliders)
+  if(Math.abs(dx) > 80 && Math.abs(dx) > Math.abs(dy) * 2){
+    const target = e.target;
+    // Don't swipe on sliders, puzzle, memory, canvas
+    if(target.closest('.tree-range, .slide-grid, .memory-grid, .tower-canvas-wrap, .cipher-arrows, .rhine-slider-wrap, input, canvas')) return;
+    if(dx < -80) next();     // swipe left → next
+    if(dx > 80) prev();      // swipe right → prev
+  }
+}, {passive: true});
+
+// ══════════════════════════════════════════
+// PULL-TO-REFRESH PREVENTION
+// ══════════════════════════════════════════
+document.body.style.overscrollBehavior = 'none';
+
+// ══════════════════════════════════════════
+// PWA: Offline Detection
+// ══════════════════════════════════════════
+function updateOnlineStatus(){
+  const bar = document.getElementById('offline-bar');
+  if(bar) bar.classList.toggle('show', !navigator.onLine);
+}
+window.addEventListener('online', updateOnlineStatus);
+window.addEventListener('offline', updateOnlineStatus);
+updateOnlineStatus();
+
+// ══════════════════════════════════════════
+// PWA: Wake Lock (Screen stays on)
+// ══════════════════════════════════════════
+let wakeLock = null;
+async function requestWakeLock(){
+  try {
+    if('wakeLock' in navigator){
+      wakeLock = await navigator.wakeLock.request('screen');
+      const dot = document.getElementById('wake-dot');
+      if(dot) dot.classList.add('active');
+      wakeLock.addEventListener('release', () => {
+        const d = document.getElementById('wake-dot');
+        if(d) d.classList.remove('active');
+      });
+    }
+  } catch(e){}
+}
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState === 'visible') requestWakeLock();
+});
+requestWakeLock();
+
+// ══════════════════════════════════════════
+// STATE PERSISTENCE (localStorage)
+// ══════════════════════════════════════════
+function saveState(){
+  try {
+    const s = {...state};
+    delete s.tower; // don't save animation state
+    localStorage.setItem('osterjagd_state', JSON.stringify(s));
+  } catch(e){}
+}
+function loadState(){
+  try {
+    const raw = localStorage.getItem('osterjagd_state');
+    if(raw){
+      const saved = JSON.parse(raw);
+      state.cur = saved.cur || 0;
+      state.done = saved.done || [];
+      state.wrong = saved.wrong || {};
+      state.hints = saved.hints || {};
+      state.memory = saved.memory || null;
+      state.cipher = saved.cipher || {shift:0};
+      state.slide = saved.slide || null;
+      state.treeVal = saved.treeVal || undefined;
+      state.rhineVal = saved.rhineVal || undefined;
+    }
+  } catch(e){}
+}
+// ══════════════════════════════════════════
+// CONFIGURATION
+// ══════════════════════════════════════════
+
+// ⚠️ BAUM-HÖHE HIER EINTRAGEN (in Metern):
+const TREE_HEIGHT = 15;
+const TREE_TOLERANCE = 2; // ± Meter Toleranz
+
+// Rhein-Breite
+const RHINE_WIDTH = 300;
+const RHINE_TOLERANCE = 50;
+
+// ══════════════════════════════════════════
+// STATION DATA
+// ══════════════════════════════════════════
+const stations = [
+  {
+    id:1, icon:"🌸", badge:"Station 1 · Start",
+    title:"Start: Engelstadt",
+    story:"Hallo Ella und Nora! 🐰\n\nIch bin der Osterhase und brauche eure Hilfe!\nAuf meinem Weg durchs Selztal ist mein Fahrrad umgekippt – alle Eier sind weg! 🥚\n\nLöst die Rätsel und findet den Schatz!",
+    type:"emoji-equation",
+    // 🥚=4, 🐰=5, 🌷=3 → 🥚×🌷+🐰 = 4×3+5 = 17
+    answer: 17,
+    hint:"🥚 ist eine gerade Zahl kleiner als 5. Rechnet Zeile für Zeile!",
+    nCoords:"49.91029,8.08628", nName:"Baumversteck"
+  },
+  {
+    id:2, icon:"🌳", badge:"Station 2 · Baumversteck",
+    title:"Das Baumversteck",
+    story:"Super gelöst! Am Baumversteck angekommen – was für ein riesiger Baum! 🌳\n\nAber wie hoch ist er wohl?",
+    type:"tree-slider",
+    answer: TREE_HEIGHT,
+    tolerance: TREE_TOLERANCE,
+    hint:"Stellt euch vor, wie viele von euch übereinander stehen müssten!",
+    nCoords:"49.91572,8.11666", nName:"Elftausend-Mägde-Turm"
+  },
+  {
+    id:3, icon:"🗼", badge:"Station 3 · Mägde-Turm",
+    title:"Elftausend-Mägde-Turm",
+    story:"Was für eine Aussicht! Von hier sieht man weit ins Selztal. 🌄\n\nJetzt wird gestapelt – baut den Turm!",
+    type:"tower-stack",
+    targetBlocks: 6,
+    hint:"Timing ist alles! Wartet, bis der Block genau über dem Turm ist.",
+    nCoords:"49.93083,8.08517", nName:"Schwabenheim Brücke"
+  },
+  {
+    id:4, icon:"🌉", badge:"Station 4 · Schwabenheim",
+    title:"Schwabenheim an der Selz",
+    story:"Wieder im Tal! Die Selz führt euch weiter flussabwärts. 🌊\n\nFindet die versteckten Paare!",
+    type:"memory",
+    // 6 pairs → 12 cards (4×3)
+    answer:"OSTERN",
+    hint:"Merkt euch die Positionen gut! Jedes Paar gibt einen Buchstaben.",
+    nCoords:"49.94506,8.07253", nName:"Bikerbahn Groß-Winternheim"
+  },
+  {
+    id:5, icon:"🚵", badge:"Station 5 · Bikerbahn",
+    title:"Bikerbahn Groß-Winternheim",
+    story:"Action-Pause! Hier ist ein Geheimcode versteckt. 🔐\n\nKnackt die verschlüsselte Botschaft!",
+    type:"cipher",
+    plainText:"OSTERN",
+    shift: 3, // encrypted = RVWHUQ
+    hint:"Dreht das Rad, bis die Buchstaben Sinn ergeben. Probiert verschiedene Verschiebungen!",
+    nCoords:"49.96340,8.06360", nName:"Burgkirche Ingelheim"
+  },
+  {
+    id:7, icon:"⛪", badge:"Station 6 · Burgkirche",
+    title:"Burgkirche Ingelheim",
+    story:"Die alten Mauern der Wehrkirche! ⚔️\n\nLöst das Schiebe-Puzzle und findet das Osterwort!",
+    type:"slide-puzzle",
+    answer:"BASTION",
+    hint:"Schiebt immer das Plättchen neben der Lücke. Arbeitet Reihe für Reihe!",
+    nCoords:"49.97383,8.05173", nName:"Ziel: Schule"
+  },
+  {
+    id:8, icon:"🏫", badge:"Station 7 · Ziel",
+    title:"Ziel: Die Schule",
+    story:"🎉 Ihr habt alle 14 km bezwungen!\nJetzt fehlt nur noch der Schatz...",
+    type:"no-riddle",
+    task:"🌳 Sucht am Fuß des größten Baumes auf dem Schulgelände!\n\nDer Osterhase hat euren Schatz dort versteckt. 🐰🥚",
+    hasBonus: true,
+    nCoords:"49.99383,8.02062", nName:"Bonus: Rheinfähre"
+  },
+  {
+    id:9, icon:"⛴️", badge:"Bonus · Rheinfähre",
+    title:"Bonus: Die Rheinfähre",
+    story:"Wow – ihr seid bis zur Fähre gefahren! 💪\n\nSchätzt mal: Wie breit ist der Rhein hier?",
+    type:"rhine-slider",
+    answer: RHINE_WIDTH,
+    tolerance: RHINE_TOLERANCE,
+    hint:"Schaut auf ein offizielles Schild an der Anlegestelle!",
+    isBonus: true
+  }
+];
+
+// ══════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════
+let state = {
+  cur: 0, done: [], wrong: {}, hints: {},
+  successOn: null, failOn: null, val: "",
+  // mini-app states
+  memory: null, cipher: { shift: 0 }, slide: null, tower: null
+};
+
+// ══════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════
+function norm(s){ return String(s).trim().toUpperCase().replace(/[^A-Z0-9]/g,""); }
+function pct(){
+  const mainDone = state.done.filter(id => id !== 9).length;
+  const mainTotal = stations.filter(s => !s.isBonus).length;
+  return Math.round((mainDone/mainTotal)*100);
+}
+function scrollUp(){ window.scrollTo({top:0,behavior:"smooth"}); }
+function roundedRect(ctx, x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y);
+  ctx.closePath();
+}
+
+// ══════════════════════════════════════════
+// RENDER MAIN
+// ══════════════════════════════════════════
+function render(){
+  const s = stations[state.cur];
+  const isDone = state.done.includes(s.id);
+  const p = pct();
+  const mainStations = stations.filter(x => !x.isBonus);
+
+  document.getElementById("app").innerHTML = `
+    <div class="header">
+      ${state.cur > 0 ? `<button class="btn-back" onclick="prev()">⬅</button>` : ""}
+      <span class="header-rabbit">🐰</span>
+      <h1>Oster-Schatzsuche</h1>
+      <div class="header-sub">🥚 Ella & Nora – Selztal-Tour 🥚</div>
+    </div>
+    <div class="progress-wrap">
+      <span class="progress-label">🗺️ Ziel</span>
+      <div class="progress-track"><div class="progress-fill" style="width:${p}%"></div></div>
+      <span class="progress-pct">${p}%</span>
+    </div>
+    <div class="dots">
+      ${mainStations.map((ms,i) => {
+        const act = ms.id === s.id;
+        const dn  = state.done.includes(ms.id);
+        let cls = act ? "active" : dn ? "done" : "locked";
+        return `<div class="dot ${cls}" onclick="jumpTo(${stations.indexOf(ms)})">${dn ? "✓" : ms.id}</div>`;
+      }).join("")}
+    </div>
+    <div class="card">
+      <span class="card-deco tl">${s.icon}</span>
+      <span class="card-deco br">${s.icon}</span>
+      ${s.type !== "final" ? `<div class="badge">📍 ${s.badge}</div>` : ""}
+      ${isDone && s.type !== "no-riddle" ? renderDone(s) : renderByType(s)}
+    </div>
+    <div class="swipe-hint">⟵ wischen zum Blättern ⟶</div>
+  `;
+
+  // Post-render init for interactive elements
+  requestAnimationFrame(() => initMiniApp(s, isDone));
+
+  // Hide install button in bottom nav if already standalone
+  const navInstall = document.querySelector('#bottom-nav .bottom-nav-item:nth-child(2)');
+  if(navInstall && isStandalone()) navInstall.style.display = 'none';
+}
+
+function renderDone(s){
+  let h = `<h2 class="card-title">${s.icon} ${s.title}</h2>`;
+  h += `<div class="banner-ok">✅ Station abgeschlossen! Weiter so!</div>`;
+  if(state.cur < stations.length - 1) h += navButtons(s);
+  return h;
+}
+
+function renderByType(s){
+  switch(s.type){
+    case "emoji-equation": return renderEmojiEquation(s);
+    case "tree-slider": return renderTreeSlider(s);
+    case "tower-stack": return renderTowerStack(s);
+    case "memory": return renderMemory(s);
+    case "cipher": return renderCipher(s);
+    case "slide-puzzle": return renderSlidePuzzle(s);
+    case "no-riddle": return renderNoRiddle(s);
+    case "rhine-slider": return renderRhineSlider(s);
+    default: return "";
+  }
+}
+
+// ══════════════════════════════════════════
+// STATION RENDERERS
+// ══════════════════════════════════════════
+
+// ── 1. EMOJI EQUATION ──
+function renderEmojiEquation(s){
+  let h = `<h2 class="card-title">${s.icon} ${s.title}</h2>`;
+  if(s.story) h += `<div class="story-box">${s.story}</div>`;
+  h += `<div class="riddle-box"><div class="riddle-label">🧩 Emoji-Gleichung</div>
+    <div class="riddle-text">Findet heraus, welche Zahl jedes Emoji hat!</div></div>`;
+  h += `<div class="emoji-eq">
+    <div class="eq-row"><span class="emoji">🥚</span> + <span class="emoji">🥚</span> + <span class="emoji">🥚</span> = <span class="eq-result">12</span></div>
+    <div class="eq-row"><span class="emoji">🥚</span> + <span class="emoji">🐰</span> × 2 = <span class="eq-result">14</span></div>
+    <div class="eq-row"><span class="emoji">🐰</span> + <span class="emoji">🌷</span> = <span class="eq-result">8</span></div>
+    <div class="eq-question-row">
+      <div class="eq-row" style="margin-bottom:8px"><span class="emoji">🥚</span> × <span class="emoji">🌷</span> + <span class="emoji">🐰</span> = <span style="font-size:1.4rem;font-weight:900">?</span></div>
+      <input class="eq-input" type="number" id="eq-answer" inputmode="numeric" placeholder="?">
+    </div>
+  </div>`;
+  h += feedbackBanners(s);
+  h += hintSection(s);
+  if(state.successOn === s.id){
+    h += navButtons(s);
+  } else {
+    h += `<button class="btn btn-check" onclick="checkEmojiEq()">🔍 Lösung prüfen</button>`;
+    h += `<button class="btn btn-skip" onclick="skip()">⏭ Überspringen</button>`;
+  }
+  return h;
+}
+
+// ── 2. TREE SLIDER ──
+function renderTreeSlider(s){
+  const val = state.treeVal || 10;
+  let h = `<h2 class="card-title">${s.icon} ${s.title}</h2>`;
+  if(s.story) h += `<div class="story-box">${s.story}</div>`;
+  h += `<div class="riddle-box"><div class="riddle-label">🌳 Schätzfrage</div>
+    <div class="riddle-text">Wie hoch ist dieser Baum?\nSchiebt den Regler auf eure Schätzung!</div></div>`;
+  h += `<div class="tree-slider-wrap">
+    <div class="tree-visual">
+      <svg class="tree-svg" id="tree-svg" viewBox="0 0 120 200" style="height:${Math.max(60, (val/30)*190)}px">
+        <rect x="52" y="60%" width="16" height="40%" rx="4" fill="#8b5e3c"/>
+        <ellipse cx="60" cy="35%" rx="45" ry="38%" fill="#22c55e"/>
+        <ellipse cx="45" cy="30%" rx="30" ry="28%" fill="#16a34a"/>
+        <circle cx="70" cy="22%" r="8" fill="#fde68a" opacity="0.5"/>
+      </svg>
+      <div class="tree-ruler">
+        <div class="tree-ruler-bar" id="tree-ruler-bar" style="height:${Math.max(10, (val/30)*190)}px"></div>
+        <div class="tree-ruler-label" id="tree-ruler-label">${val} m</div>
+      </div>
+    </div>
+    <input type="range" class="tree-range" id="tree-range" min="3" max="30" step="1" value="${val}">
+  </div>`;
+  h += feedbackBanners(s);
+  h += hintSection(s);
+  if(state.successOn === s.id){
+    h += navButtons(s);
+  } else {
+    h += `<button class="btn btn-check" onclick="checkTreeSlider()">🔍 Schätzung prüfen</button>`;
+    h += `<button class="btn btn-skip" onclick="skip()">⏭ Überspringen</button>`;
+  }
+  return h;
+}
+
+// ── 3. TOWER STACK ──
+function renderTowerStack(s){
+  let h = `<h2 class="card-title">${s.icon} ${s.title}</h2>`;
+  if(s.story) h += `<div class="story-box">${s.story}</div>`;
+  h += `<div class="riddle-box"><div class="riddle-label">🗼 Turm-Bauspiel</div>
+    <div class="riddle-text">Stapelt ${s.targetBlocks} Blöcke übereinander!\nTippt im richtigen Moment!</div></div>`;
+  h += `<div class="tower-game">
+    <div class="tower-score" id="tower-score">Blöcke: 0 / ${s.targetBlocks}</div>
+    <div class="tower-canvas-wrap"><canvas id="tower-canvas"></canvas></div>
+    <button class="tower-tap-btn" id="tower-tap" onclick="towerTap()">TAP! 🧱</button>
+  </div>`;
+  h += feedbackBanners(s);
+  h += hintSection(s);
+  if(state.successOn === s.id){
+    h += navButtons(s);
+  } else {
+    h += `<button class="btn btn-skip" onclick="skip()">⏭ Überspringen</button>`;
+  }
+  return h;
+}
+
+// ── 4. MEMORY ──
+function renderMemory(s){
+  if(!state.memory || state.memory.stationId !== s.id){
+    const pairs = [
+      {emoji:"🥚", letter:"O"}, {emoji:"🐰", letter:"S"},
+      {emoji:"🌷", letter:"T"}, {emoji:"🐣", letter:"E"},
+      {emoji:"🌻", letter:"R"}, {emoji:"🎀", letter:"N"}
+    ];
+    let cards = [];
+    pairs.forEach((p,i) => {
+      cards.push({id:i*2, pairId:i, emoji:p.emoji, letter:p.letter});
+      cards.push({id:i*2+1, pairId:i, emoji:p.emoji, letter:p.letter});
+    });
+    // shuffle
+    for(let i=cards.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [cards[i],cards[j]]=[cards[j],cards[i]];
+    }
+    state.memory = { stationId:s.id, cards, flipped:[], matched:[], foundLetters:[] };
+  }
+  const m = state.memory;
+  let h = `<h2 class="card-title">${s.icon} ${s.title}</h2>`;
+  if(s.story) h += `<div class="story-box">${s.story}</div>`;
+  h += `<div class="riddle-box"><div class="riddle-label">🃏 Memory-Spiel</div>
+    <div class="riddle-text">Findet alle 6 Paare!\nJedes Paar enthüllt einen Buchstaben.</div></div>`;
+  h += `<div class="memory-game"><div class="memory-grid">`;
+  m.cards.forEach((c,i) => {
+    const isFlipped = m.flipped.includes(i);
+    const isMatched = m.matched.includes(c.pairId);
+    const cls = isMatched ? "matched" : isFlipped ? "flipped" : "";
+    h += `<div class="mem-card ${cls}" onclick="memFlip(${i})">
+      <span class="mem-front">${c.emoji}</span>
+      <span class="mem-back">❓</span>
+    </div>`;
+  });
+  h += `</div><div class="memory-code">Lösungswort: `;
+  "OSTERN".split("").forEach(letter => {
+    const found = m.foundLetters.includes(letter);
+    h += `<span class="mem-letter ${found?"found":"empty"}">${found?letter:"?"}</span>`;
+  });
+  h += `</div></div>`;
+  h += feedbackBanners(s);
+  h += hintSection(s);
+  if(state.successOn === s.id){
+    h += navButtons(s);
+  } else {
+    h += `<button class="btn btn-skip" onclick="skip()">⏭ Überspringen</button>`;
+  }
+  return h;
+}
+
+// ── 5. CIPHER ──
+function renderCipher(s){
+  const encrypted = encrypt(s.plainText, s.shift);
+  const currentShift = state.cipher.shift || 0;
+  const decrypted = decrypt(encrypted, currentShift);
+
+  let h = `<h2 class="card-title">${s.icon} ${s.title}</h2>`;
+  if(s.story) h += `<div class="story-box">${s.story}</div>`;
+  h += `<div class="riddle-box"><div class="riddle-label">🔐 Geheimbotschaft</div>
+    <div class="riddle-text">Dreht das Chiffre-Rad und entschlüsselt die Nachricht!</div></div>`;
+  h += `<div class="cipher-wrap">
+    <div class="cipher-display">
+      <div class="cipher-encrypted">Verschlüsselt: ${encrypted}</div>
+      <div class="cipher-decrypted" id="cipher-result">Entschlüsselt: ${decrypted}</div>
+    </div>
+    <div class="cipher-shift-label">Verschiebung: <strong id="cipher-shift-num">${currentShift}</strong></div>
+    <div class="cipher-arrows">
+      <button class="cipher-arr-btn" onclick="cipherShift(-1)">◀ −1</button>
+      <button class="cipher-arr-btn" onclick="cipherShift(1)">+1 ▶</button>
+    </div>
+    <div class="cipher-wheel-area" id="cipher-wheel-area">
+      <div class="cipher-outer" id="cipher-outer"></div>
+      <div class="cipher-inner" id="cipher-inner"></div>
+    </div>
+  </div>`;
+  h += feedbackBanners(s);
+  h += hintSection(s);
+  if(state.successOn === s.id){
+    h += navButtons(s);
+  } else {
+    h += `<button class="btn btn-check" onclick="checkCipher()">🔍 Entschlüsselt?</button>`;
+    h += `<button class="btn btn-skip" onclick="skip()">⏭ Überspringen</button>`;
+  }
+  return h;
+}
+
+function encrypt(text, shift){
+  return text.split("").map(c => {
+    const code = c.charCodeAt(0);
+    if(code >= 65 && code <= 90) return String.fromCharCode(((code - 65 + shift) % 26) + 65);
+    return c;
+  }).join("");
+}
+function decrypt(text, shift){
+  return text.split("").map(c => {
+    const code = c.charCodeAt(0);
+    if(code >= 65 && code <= 90) return String.fromCharCode(((code - 65 - shift + 260) % 26) + 65);
+    return c;
+  }).join("");
+}
+
+// ── 6. SLIDE PUZZLE ──
+function renderSlidePuzzle(s){
+  if(!state.slide || state.slide.stationId !== s.id){
+    // Create solvable puzzle: letters of BASTION + empty
+    // 8 tiles + 1 empty in 3x3
+    // "BASTION!" → B A S T I O N ⭐ _
+    const letters = ["B","A","S","T","I","O","N","⭐"];
+    let tiles = [...letters];
+    // Shuffle ensuring solvability
+    do {
+      for(let i=tiles.length-1;i>0;i--){
+        const j=Math.floor(Math.random()*(i+1));
+        [tiles[i],tiles[j]]=[tiles[j],tiles[i]];
+      }
+    } while(!isSolvable(tiles) || arraysEqual(tiles, letters));
+    state.slide = { stationId:s.id, tiles:[...tiles, ""], emptyIdx:8, moves:0, solved:false };
+  }
+  const sl = state.slide;
+  let h = `<h2 class="card-title">${s.icon} ${s.title}</h2>`;
+  if(s.story) h += `<div class="story-box">${s.story}</div>`;
+  h += `<div class="riddle-box"><div class="riddle-label">🧩 Schiebe-Puzzle</div>
+    <div class="riddle-text">Bringt die Buchstaben in die richtige Reihenfolge!\nDas Wort hat mit der Burgkirche zu tun.</div></div>`;
+  h += `<div class="slide-puzzle"><div class="slide-grid">`;
+  sl.tiles.forEach((t,i) => {
+    if(t === ""){
+      h += `<div class="slide-tile empty"></div>`;
+    } else {
+      h += `<div class="slide-tile filled" onclick="slideTap(${i})">${t}</div>`;
+    }
+  });
+  h += `</div><div class="slide-moves">Züge: ${sl.moves}</div></div>`;
+  h += feedbackBanners(s);
+  h += hintSection(s);
+  if(state.successOn === s.id){
+    h += navButtons(s);
+  } else {
+    h += `<button class="btn btn-skip" onclick="skip()">⏭ Überspringen</button>`;
+  }
+  return h;
+}
+
+function isSolvable(tiles){
+  let inv = 0;
+  for(let i=0;i<tiles.length;i++)
+    for(let j=i+1;j<tiles.length;j++)
+      if(tiles[i] > tiles[j]) inv++;
+  return inv % 2 === 0;
+}
+function arraysEqual(a,b){ return a.length===b.length && a.every((v,i)=>v===b[i]); }
+
+// ── 7. NO RIDDLE (Ziel) ──
+function renderNoRiddle(s){
+  let h = `<h2 class="card-title">${s.icon} ${s.title}</h2>`;
+  if(s.story) h += `<div class="story-box">${s.story}</div>`;
+  h += `<div class="task-box">${s.task}</div>`;
+  if(s.hasBonus){
+    h += `<a href="https://www.google.com/maps/dir/?api=1&destination=${s.nCoords}&travelmode=bicycling" target="_blank" class="btn btn-bonus">⭐ Bonus: Zur Rheinfähre navigieren</a>`;
+  }
+  h += `<button class="btn btn-next" onclick="completeTask()">🏆 Schatz gefunden!</button>`;
+  return h;
+}
+
+// ── 8. RHINE SLIDER ──
+function renderRhineSlider(s){
+  const val = state.rhineVal || 200;
+  let h = `<h2 class="card-title">${s.icon} ${s.title}</h2>`;
+  if(s.story) h += `<div class="story-box">${s.story}</div>`;
+  h += `<div class="riddle-box"><div class="riddle-label">🌊 Schätzfrage</div>
+    <div class="riddle-text">Wie breit ist der Rhein hier ungefähr?\nSchiebt den Regler!</div></div>`;
+  h += `<div class="rhine-slider-wrap">
+    <div class="rhine-visual">
+      <div class="rhine-bank"></div>
+      <span class="rhine-boat">⛴️</span>
+      <div class="rhine-bank"></div>
+    </div>
+    <div class="rhine-width-label" id="rhine-label">${val} Meter</div>
+    <input type="range" class="tree-range" id="rhine-range" min="50" max="600" step="10" value="${val}"
+      style="background:linear-gradient(90deg,#3b82f6,#1d4ed8)">
+  </div>`;
+  h += feedbackBanners(s);
+  h += hintSection(s);
+  if(state.successOn === s.id){
+    h += `<div class="banner-ok">🎉 Bonus geschafft! Tolle Schatzsucher!</div>`;
+  } else {
+    h += `<button class="btn btn-check" onclick="checkRhineSlider()">🔍 Schätzung prüfen</button>`;
+    h += `<button class="btn btn-skip" onclick="skip()">⏭ Überspringen</button>`;
+  }
+  return h;
+}
+
+// ══════════════════════════════════════════
+// SHARED RENDER PARTS
+// ══════════════════════════════════════════
+function feedbackBanners(s){
+  let h = "";
+  if(state.failOn === s.id){
+    h += `<div class="banner-fail">❌ Leider falsch – probiert nochmal!</div>`;
+    if(navigator.vibrate) navigator.vibrate(150);
+  }
+  if(state.successOn === s.id) h += `<div class="banner-ok">🎉 Richtig! Weiter geht's!</div>`;
+  return h;
+}
+
+function hintSection(s){
+  const hintShown = state.hints[s.id];
+  if(state.successOn === s.id) return "";
+  return hintShown
+    ? `<div class="hint-box">💡 Tipp: ${s.hint}</div>`
+    : `<button class="hint-btn" onclick="showHint(${s.id})">💡 Tipp anzeigen</button>`;
+}
+
+function navButtons(s){
+  let h = "";
+  if(s.nCoords){
+    h += `<a href="https://www.google.com/maps/dir/?api=1&destination=${s.nCoords}&travelmode=bicycling" target="_blank" class="btn btn-nav">📍 Navigation: ${s.nName}</a>`;
+  }
+  if(state.cur < stations.length - 1){
+    h += `<button class="btn btn-next" onclick="next()">Nächste Station ➡</button>`;
+  }
+  return h;
+}
+
+function renderFinal(){
+  return `<div class="final">
+    <span class="trophy">🏆</span>
+    <h2>Geschafft!</h2>
+    <div class="names">🎉 Ella & Nora 🎉</div>
+    <div class="msg">Ihr habt die komplette Selztal-Tour bezwungen<br>und alle Rätsel gelöst! 🥚🐰🌟<br><br>Der Oster-Schatz liegt am Fuß des<br><strong>größten Baumes auf dem Schulgelände!</strong></div>
+    <div class="achievement"><span class="ach-icon">🐰</span><span class="ach-text">Dem Osterhasen geholfen!</span></div>
+    <div class="achievement"><span class="ach-icon">🚴</span><span class="ach-text">14 km Selztal-Tour abgeschlossen</span></div>
+    <div class="achievement"><span class="ach-icon">🧩</span><span class="ach-text">6 interaktive Rätsel geknackt!</span></div>
+    <div class="achievement"><span class="ach-icon">⭐</span><span class="ach-text">Meister-Schatzsucher!</span></div>
+    <button class="btn btn-next" style="margin-top:16px" onclick="reset()">🔄 Nochmal spielen</button>
+  </div>`;
+}
+
+// ══════════════════════════════════════════
+// MINI-APP INITIALIZATION (post-render)
+// ══════════════════════════════════════════
+function initMiniApp(s, isDone){
+  if(isDone && s.type !== "no-riddle") return;
+
+  switch(s.type){
+    case "emoji-equation":
+      const eqInput = document.getElementById("eq-answer");
+      if(eqInput){
+        eqInput.addEventListener("keydown", e => { if(e.key==="Enter") checkEmojiEq(); });
+        if(state.successOn !== s.id) setTimeout(()=>eqInput.focus(), 80);
+      }
+      break;
+
+    case "tree-slider":
+      const treeRange = document.getElementById("tree-range");
+      if(treeRange){
+        treeRange.addEventListener("input", e => {
+          const v = parseInt(e.target.value);
+          state.treeVal = v;
+          const svg = document.getElementById("tree-svg");
+          const bar = document.getElementById("tree-ruler-bar");
+          const lbl = document.getElementById("tree-ruler-label");
+          if(svg) svg.style.height = Math.max(60,(v/30)*190)+"px";
+          if(bar) bar.style.height = Math.max(10,(v/30)*190)+"px";
+          if(lbl) lbl.textContent = v+" m";
+        });
+      }
+      break;
+
+    case "tower-stack":
+      initTower(s);
+      break;
+
+    case "cipher":
+      initCipherWheel(s);
+      break;
+
+    case "rhine-slider":
+      const rhineRange = document.getElementById("rhine-range");
+      if(rhineRange){
+        rhineRange.addEventListener("input", e => {
+          const v = parseInt(e.target.value);
+          state.rhineVal = v;
+          const lbl = document.getElementById("rhine-label");
+          if(lbl) lbl.textContent = v+" Meter";
+        });
+      }
+      break;
+  }
+}
+
+// ══════════════════════════════════════════
+// MINI-APP: EMOJI EQUATION
+// ══════════════════════════════════════════
+function checkEmojiEq(){
+  const s = stations[state.cur];
+  const input = document.getElementById("eq-answer");
+  const val = parseInt(input ? input.value : "");
+  if(val === s.answer){
+    if(!state.done.includes(s.id)) state.done.push(s.id);
+    state.successOn = s.id; state.failOn = null;
+    confetti(); render();
+  } else {
+    state.failOn = s.id;
+    state.wrong[s.id] = (state.wrong[s.id]||0)+1;
+    if(state.wrong[s.id]>=2) state.hints[s.id]=true;
+    render();
+  }
+}
+
+// ══════════════════════════════════════════
+// MINI-APP: TREE SLIDER
+// ══════════════════════════════════════════
+function checkTreeSlider(){
+  const s = stations[state.cur];
+  const val = state.treeVal || 10;
+  if(Math.abs(val - s.answer) <= s.tolerance){
+    if(!state.done.includes(s.id)) state.done.push(s.id);
+    state.successOn = s.id; state.failOn = null;
+    confetti(); render();
+  } else {
+    state.failOn = s.id;
+    state.wrong[s.id] = (state.wrong[s.id]||0)+1;
+    if(state.wrong[s.id]>=2) state.hints[s.id]=true;
+    render();
+  }
+}
+
+// ══════════════════════════════════════════
+// MINI-APP: TOWER STACK
+// ══════════════════════════════════════════
+let towerAnim = null;
+
+function initTower(s){
+  const canvas = document.getElementById("tower-canvas");
+  if(!canvas) return;
+  const wrap = canvas.parentElement;
+  canvas.width = wrap.clientWidth * 2;
+  canvas.height = wrap.clientHeight * 2;
+  canvas.style.width = wrap.clientWidth + "px";
+  canvas.style.height = wrap.clientHeight + "px";
+
+  if(!state.tower || state.tower.stationId !== s.id){
+    state.tower = {
+      stationId: s.id,
+      blocks: [],
+      target: s.targetBlocks,
+      moving: { x: 0, dir: 1, width: canvas.width * 0.35 },
+      speed: 4,
+      gameOver: false,
+      done: false
+    };
+  }
+
+  if(towerAnim) cancelAnimationFrame(towerAnim);
+  towerLoop(canvas);
+}
+
+function towerLoop(canvas){
+  const ctx = canvas.getContext("2d");
+  const t = state.tower;
+  if(!t || t.done) return;
+
+  const W = canvas.width, H = canvas.height;
+  const blockH = 36;
+
+  // move current block
+  if(!t.gameOver){
+    t.moving.x += t.speed * t.moving.dir;
+    if(t.moving.x + t.moving.width > W) t.moving.dir = -1;
+    if(t.moving.x < 0) t.moving.dir = 1;
+  }
+
+  // draw
+  ctx.clearRect(0,0,W,H);
+
+  // ground
+  ctx.fillStyle = "#92400e";
+  ctx.fillRect(0, H-20, W, 20);
+
+  // stacked blocks
+  const colors = ["#ef4444","#f59e0b","#22c55e","#3b82f6","#8b5cf6","#ec4899","#14b8a6","#f97316"];
+  t.blocks.forEach((b,i) => {
+    ctx.fillStyle = colors[i % colors.length];
+    const y = H - 20 - (i+1)*blockH;
+    roundedRect(ctx, b.x, y, b.width, blockH-2, 6);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,0.15)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  });
+
+  // moving block
+  if(!t.gameOver && !t.done){
+    const y = H - 20 - (t.blocks.length+1)*blockH;
+    ctx.fillStyle = colors[t.blocks.length % colors.length];
+    ctx.globalAlpha = 0.85;
+    roundedRect(ctx, t.moving.x, y, t.moving.width, blockH-2, 6);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  // game over text
+  if(t.gameOver && !t.done){
+    ctx.fillStyle = "rgba(0,0,0,0.5)";
+    ctx.fillRect(0,0,W,H);
+    ctx.fillStyle = "white";
+    ctx.font = "bold 36px 'Nunito'";
+    ctx.textAlign = "center";
+    ctx.fillText("Daneben! 😅", W/2, H/2 - 10);
+    ctx.font = "bold 24px 'Nunito'";
+    ctx.fillText("Tipp auf TAP zum Neustart", W/2, H/2 + 30);
+  }
+
+  towerAnim = requestAnimationFrame(() => towerLoop(canvas));
+}
+
+function towerTap(){
+  const s = stations[state.cur];
+  const t = state.tower;
+  if(!t) return;
+
+  if(t.gameOver){
+    // reset tower
+    t.blocks = [];
+    t.gameOver = false;
+    t.moving.width = document.getElementById("tower-canvas").width * 0.35;
+    t.moving.x = 0;
+    t.speed = 4;
+    document.getElementById("tower-score").textContent = `Blöcke: 0 / ${t.target}`;
+    return;
+  }
+  if(t.done) return;
+
+  const canvas = document.getElementById("tower-canvas");
+  const W = canvas.width;
+
+  if(t.blocks.length === 0){
+    // first block always lands
+    t.blocks.push({ x: t.moving.x, width: t.moving.width });
+  } else {
+    const prev = t.blocks[t.blocks.length-1];
+    const overlapStart = Math.max(t.moving.x, prev.x);
+    const overlapEnd = Math.min(t.moving.x + t.moving.width, prev.x + prev.width);
+    const overlapWidth = overlapEnd - overlapStart;
+
+    if(overlapWidth <= 0){
+      t.gameOver = true;
+      return;
+    }
+
+    t.blocks.push({ x: overlapStart, width: overlapWidth });
+    t.moving.width = overlapWidth;
+    t.moving.x = overlapStart;
+  }
+
+  // update score
+  const scoreEl = document.getElementById("tower-score");
+  if(scoreEl) scoreEl.textContent = `Blöcke: ${t.blocks.length} / ${t.target}`;
+
+  // speed up
+  t.speed = 4 + t.blocks.length * 1.2;
+
+  // check win
+  if(t.blocks.length >= t.target){
+    t.done = true;
+    if(!state.done.includes(s.id)) state.done.push(s.id);
+    state.successOn = s.id; state.failOn = null;
+    setTimeout(() => { confetti(); render(); }, 500);
+  }
+}
+
+// ══════════════════════════════════════════
+// MINI-APP: MEMORY
+// ══════════════════════════════════════════
+let memBusy = false;
+
+function memFlip(idx){
+  const s = stations[state.cur];
+  const m = state.memory;
+  if(!m || memBusy) return;
+  if(m.flipped.includes(idx)) return;
+  if(m.matched.includes(m.cards[idx].pairId)) return;
+
+  m.flipped.push(idx);
+  render();
+
+  if(m.flipped.length === 2){
+    memBusy = true;
+    const [a,b] = m.flipped;
+    if(m.cards[a].pairId === m.cards[b].pairId){
+      // match!
+      m.matched.push(m.cards[a].pairId);
+      m.foundLetters.push(m.cards[a].letter);
+      m.flipped = [];
+      memBusy = false;
+
+      // check if all found
+      if(m.matched.length === 6){
+        if(!state.done.includes(s.id)) state.done.push(s.id);
+        state.successOn = s.id;
+        setTimeout(() => { confetti(); render(); }, 400);
+      } else {
+        render();
+      }
+    } else {
+      // no match - flip back
+      setTimeout(() => {
+        m.flipped = [];
+        memBusy = false;
+        render();
+      }, 800);
+    }
+  }
+}
+
+// ══════════════════════════════════════════
+// MINI-APP: CIPHER
+// ══════════════════════════════════════════
+function initCipherWheel(s){
+  const outer = document.getElementById("cipher-outer");
+  const inner = document.getElementById("cipher-inner");
+  if(!outer || !inner) return;
+
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const rOuter = 104, rInner = 72;
+
+  // Place letters on outer ring
+  alphabet.split("").forEach((letter, i) => {
+    const angle = (i / 26) * 2 * Math.PI - Math.PI/2;
+    const x = 110 + rOuter * Math.cos(angle) - 5;
+    const y = 110 + rOuter * Math.sin(angle) - 6;
+    const el = document.createElement("span");
+    el.className = "cipher-letter cipher-letter-outer";
+    el.textContent = letter;
+    el.style.cssText = `left:${x}px;top:${y}px;`;
+    outer.appendChild(el);
+  });
+
+  // Place letters on inner ring (rotated by current shift)
+  updateInnerWheel(s);
+}
+
+function updateInnerWheel(s){
+  const inner = document.getElementById("cipher-inner");
+  if(!inner) return;
+  inner.querySelectorAll(".cipher-letter-inner").forEach(el => el.remove());
+
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const rInner = 56;
+  const shift = state.cipher.shift || 0;
+
+  alphabet.split("").forEach((letter, i) => {
+    const shiftedIdx = (i + shift + 260) % 26;
+    const angle = (i / 26) * 2 * Math.PI - Math.PI/2;
+    const x = 80 + rInner * Math.cos(angle) - 5;
+    const y = 80 + rInner * Math.sin(angle) - 6;
+    const el = document.createElement("span");
+    el.className = "cipher-letter cipher-letter-inner";
+    el.textContent = alphabet[shiftedIdx];
+    el.style.cssText = `left:${x}px;top:${y}px;`;
+    inner.appendChild(el);
+  });
+}
+
+function cipherShift(delta){
+  const s = stations[state.cur];
+  state.cipher.shift = ((state.cipher.shift || 0) + delta + 26) % 26;
+
+  const encrypted = encrypt(s.plainText, s.shift);
+  const decrypted = decrypt(encrypted, state.cipher.shift);
+
+  const resultEl = document.getElementById("cipher-result");
+  if(resultEl) resultEl.textContent = "Entschlüsselt: " + decrypted;
+
+  const shiftEl = document.getElementById("cipher-shift-num");
+  if(shiftEl) shiftEl.textContent = state.cipher.shift;
+
+  updateInnerWheel(s);
+}
+
+function checkCipher(){
+  const s = stations[state.cur];
+  const encrypted = encrypt(s.plainText, s.shift);
+  const decrypted = decrypt(encrypted, state.cipher.shift);
+
+  if(decrypted === s.plainText){
+    if(!state.done.includes(s.id)) state.done.push(s.id);
+    state.successOn = s.id; state.failOn = null;
+    confetti(); render();
+  } else {
+    state.failOn = s.id;
+    state.wrong[s.id] = (state.wrong[s.id]||0)+1;
+    if(state.wrong[s.id]>=2) state.hints[s.id]=true;
+    render();
+  }
+}
+
+// ══════════════════════════════════════════
+// MINI-APP: SLIDE PUZZLE
+// ══════════════════════════════════════════
+function slideTap(idx){
+  const sl = state.slide;
+  if(!sl || sl.solved) return;
+
+  const empty = sl.emptyIdx;
+  const row = Math.floor(idx/3), col = idx%3;
+  const eRow = Math.floor(empty/3), eCol = empty%3;
+
+  // Check adjacency
+  const adjacent = (Math.abs(row-eRow) + Math.abs(col-eCol)) === 1;
+  if(!adjacent) return;
+
+  // Swap
+  [sl.tiles[idx], sl.tiles[empty]] = [sl.tiles[empty], sl.tiles[idx]];
+  sl.emptyIdx = idx;
+  sl.moves++;
+
+  // Check win: B A S T I O N ⭐ _
+  const target = ["B","A","S","T","I","O","N","⭐",""];
+  if(arraysEqual(sl.tiles, target)){
+    sl.solved = true;
+    const s = stations[state.cur];
+    if(!state.done.includes(s.id)) state.done.push(s.id);
+    state.successOn = s.id;
+    setTimeout(() => { confetti(); render(); }, 300);
+  } else {
+    render();
+  }
+}
+
+// ══════════════════════════════════════════
+// MINI-APP: RHINE SLIDER
+// ══════════════════════════════════════════
+function checkRhineSlider(){
+  const s = stations[state.cur];
+  const val = state.rhineVal || 200;
+  if(Math.abs(val - s.answer) <= s.tolerance){
+    if(!state.done.includes(s.id)) state.done.push(s.id);
+    state.successOn = s.id; state.failOn = null;
+    confetti(); render();
+  } else {
+    state.failOn = s.id;
+    state.wrong[s.id] = (state.wrong[s.id]||0)+1;
+    if(state.wrong[s.id]>=2) state.hints[s.id]=true;
+    render();
+  }
+}
+
+// ══════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════
+function next(){ if(state.cur<stations.length-1){ state.cur++; clearState(); scrollUp(); render(); } }
+function prev(){ if(state.cur>0){ state.cur--; clearState(); scrollUp(); render(); } }
+function jumpTo(i){ if(i<=state.cur || state.done.includes(stations[i].id)){ state.cur=i; clearState(); scrollUp(); render(); } }
+function skip(){
+  const s=stations[state.cur];
+  if(!state.done.includes(s.id)) state.done.push(s.id);
+  next();
+}
+function showHint(id){ state.hints[id]=true; render(); }
+function clearState(){ state.val=""; state.successOn=null; state.failOn=null; }
+
+function completeTask(){
+  const s = stations[state.cur];
+  if(!state.done.includes(s.id)) state.done.push(s.id);
+  const mainDone = stations.filter(x=>!x.isBonus && state.done.includes(x.id)).length;
+  const mainTotal = stations.filter(x=>!x.isBonus).length;
+  if(mainDone >= mainTotal){
+    document.querySelector(".card").innerHTML = `
+      <span class="card-deco tl">🏆</span>
+      <span class="card-deco br">🏆</span>
+      ${renderFinal()}`;
+    confetti(); confetti(); return;
+  }
+  next();
+}
+
+function reset(){
+  if(towerAnim) cancelAnimationFrame(towerAnim);
+  state = { cur:0, done:[], wrong:{}, hints:{}, successOn:null, failOn:null, val:"",
+    memory:null, cipher:{shift:0}, slide:null, tower:null };
+  try { localStorage.removeItem('osterjagd_state'); } catch(e){}
+  render();
+}
+
+// ══════════════════════════════════════════
+// CONFETTI
+// ══════════════════════════════════════════
+function confetti(){
+  const wrap=document.getElementById("confetti");
+  const colors=["#f9c74f","#4caf50","#f4845f","#7c3aed","#ec4899","#60a5fa","#34d399"];
+  wrap.innerHTML="";
+  // Haptic feedback
+  if(navigator.vibrate) navigator.vibrate([50, 30, 50]);
+  for(let i=0;i<70;i++){
+    const el=document.createElement("div");
+    el.className="cp";
+    const size=6+Math.random()*10;
+    el.style.cssText=`left:${Math.random()*100}%;top:-10px;width:${size}px;height:${size}px;background:${colors[~~(Math.random()*colors.length)]};border-radius:${Math.random()>.5?"50%":"3px"};animation:cffall ${1.4+Math.random()*2}s ${Math.random()*.6}s linear forwards;`;
+    wrap.appendChild(el);
+  }
+  setTimeout(()=>wrap.innerHTML="",4500);
+}
+
+// ══════════════════════════════════════════
+// INIT – Load saved state, render, auto-save
+// ══════════════════════════════════════════
+loadState();
+
+// Patch render to auto-save
+const _baseRender = render;
+render = function(){
+  _baseRender();
+  saveState();
+};
+
+render();
+</script>
+</body>
+</html>
